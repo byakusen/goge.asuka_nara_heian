@@ -846,6 +846,23 @@ setTimeout(function(){ document.documentElement.classList.remove('fwait'); }, 30
   .kt{grid-template-rows:minmax(0,.5fr)}
 }
 </style>
+<!-- ============================================================
+     問題文のわくの見た目（第15版：1段目に番号、2段目に大きな問題文）
+     ============================================================ -->
+<style id="qhead-css">
+.setwrap.task .side,.setwrap.task .side .view,.qhead{min-width:0}   /* 長い問題文が、左の資料をおしつぶさない */
+.qhead{flex-wrap:wrap;gap:.45rem .6rem;border-radius:var(--r);padding:.45rem .8rem}
+.qhead p{order:9;flex:1 0 100%;font-size:1.6rem;line-height:2.25rem;background:#E9F0F9;
+  border-left:.5rem solid var(--accent);border-radius:.5rem;padding:.32rem .9rem .32rem 1rem}
+@media (min-width:601px){
+  .qhead p{white-space:nowrap;min-height:0 !important}   /* 長い問題文は、下の⑥が字を少し小さくして1行に入れる */
+  .qhead p.wrap2{white-space:normal;line-height:1.4}
+}
+@media (max-width:600px){
+  .qhead{gap:.35rem .5rem;padding:.4rem .6rem}
+  .qhead p{flex:1 0 100%;font-size:1.25rem;line-height:1.4;padding:.25rem .6rem}
+}
+</style>
 </head>
 <body>
 
@@ -3604,5 +3621,33 @@ window.NoShift = (function(){
 </script>
 <!-- ⑤ ここまで -->
 
+<!-- ============================================================
+     ⑥ 長い問題文を1行に入れるしくみ（第15版で追加）— ふつうはさわらない
+     ============================================================ -->
+<script>
+(function(){
+  'use strict';
+  const phone = matchMedia('(max-width:600px)');
+  function fit(p){
+    p.style.fontSize = ''; p.classList.remove('wrap2');
+    if(phone.matches || !p.clientWidth) return;
+    const cs = getComputedStyle(p), base = parseFloat(cs.fontSize);
+    const room = p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const r = document.createRange(); r.selectNodeContents(p);
+    const w = r.getBoundingClientRect().width;
+    if(w <= room) return;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const size = base * room / w * .99;
+    p.style.fontSize = Math.max(size, rem * 1.08) + 'px';
+    if(size < rem * 1.08) p.classList.add('wrap2');   /* 小さくなりすぎるときだけ、2行にする */
+  }
+  document.querySelectorAll('.qhead p').forEach(p=>{
+    new MutationObserver(()=>fit(p)).observe(p, { childList:true, characterData:true, subtree:true });
+    if(window.ResizeObserver) new ResizeObserver(()=>fit(p)).observe(p.parentNode);
+    fit(p);
+  });
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>document.querySelectorAll('.qhead p').forEach(fit));
+})();
+</script>
 </body>
 </html>
